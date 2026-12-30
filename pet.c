@@ -199,8 +199,22 @@ static void install(void){
  CoInitialize(0);
  int a=shortcut(desktop,16),b=shortcut(programs,2);
  if(!a||!b)MessageBoxW(0,L"A shortcut could not be created. Open %LOCALAPPDATA%\\PinguDesktop\\Pingu.exe to start.",title,48);
- if(ShellExecuteW(0,L"open",dest,0,0,1)<=32)fail(L"Installed. Open Pingu Desktop from the Start menu.");
+ if(ShellExecuteW(0,L"open",dest,(H)0,(H)0,1)<=32)fail(L"Installed. Open Pingu Desktop from the Start menu.");
  ExitProcess(0);
+}
+static void graphicsError(const W *step,U code){
+ W text[160]=L"Cannot create the animation surface.\n",digits[12]={0};
+ int i=11;
+ do {digits[--i]='0'+code%10;code/=10;}while(code);
+ lstrcatW(text,step);lstrcatW(text,L" - Windows error ");lstrcatW(text,digits+i);
+ fail(text);
+}
+static H makeSurface(H device){
+ // The fifth argument is a pointer-sized HANDLE on the Windows x64 stack.
+ typedef H (*DibFn)(H,const Bitmap*,U,U**,H,U);
+ DibFn create=(DibFn)CreateDIBSection;
+ Bitmap info={sizeof(Bitmap),Width,-Height,1,32,{Width*Height*4}};
+ return create(device,&info,0,&pixels,(H)0,0);
 }
 void start(void){
  SetProcessDPIAware();install();
@@ -209,12 +223,16 @@ void start(void){
  Class wc={0};wc.proc=(H)proc;wc.instance=GetModuleHandleW(0);wc.cursor=LoadCursorW(0,32512);wc.name=(W*)title;
  if(!RegisterClassW(&wc))fail(L"Could not register the desktop window.");
  center=(Point){GetSystemMetrics(0)-222,GetSystemMetrics(1)-235};constrain(center);
- hwnd=CreateWindowExW(0x08080088,title,title,0x80000000U,center.x-CX,center.y-CY,Width,Height,0,0,wc.instance,0);
+ hwnd=CreateWindowExW(0x08080088,title,title,0x80000000U,center.x-CX,center.y-CY,Width,Height,(H)0,(H)0,wc.instance,(H)0);
  if(!hwnd)fail(L"Cannot open the transparent desktop window.");
- screen=GetDC(0);dc=CreateCompatibleDC(screen);Bitmap bmp={sizeof(Bitmap),Width,-Height,1,32,{0}};
- H dib=CreateDIBSection(dc,&bmp,0,&pixels,0,0);
- if(!dib||!pixels)fail(L"Cannot initialize the animation surface.");
- SelectObject(dc,dib);SetBkMode(dc,1);
+ screen=GetDC(0);
+ if(!screen)graphicsError(L"GetDC",GetLastError());
+ dc=CreateCompatibleDC(screen);
+ if(!dc)graphicsError(L"CreateCompatibleDC",GetLastError());
+ H dib=makeSurface(screen);
+ if(!dib||!pixels)graphicsError(L"CreateDIBSection",GetLastError());
+ if(!SelectObject(dc,dib))graphicsError(L"SelectObject",GetLastError());
+ SetBkMode(dc,1);
  font=CreateFontW(-17,0,0,0,600,0,0,0,1,0,0,4,0,L"Segoe UI");
  small=CreateFontW(-15,0,0,0,600,0,0,0,1,0,0,4,0,L"Segoe UI");
  now=GetTickCount64();bubble(3,6200);paint();ShowWindow(hwnd,4);place();

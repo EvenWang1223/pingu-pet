@@ -30,7 +30,15 @@ static H show(H h,int x,int y,W*w,int n){
 static void snap(char* file){paint();cairo_surface_mark_dirty(surface);assert(!cairo_surface_write_to_png(surface,file));}
 static void advance(int n){ms+=n;tick();}
 static void click(int x,int y){int p=x+(y<<16);proc(0,0x201,0,p);proc(0,0x202,0,p);}
+static H mockDib(H device,const Bitmap* info,U usage,U** dest,H section,U offset){
+ assert(device==123 && usage==0 && section==0 && offset==0);
+ assert(info->size==40 && info->w==400 && info->h==-350 && info->bits==32 && info->planes==1);
+ assert(info->rest[0]==560000);
+ *dest=buf;return 42;
+}
 int main(){
+ CreateDIBSection=mockDib;
+ assert(makeSurface(123)==42 && pixels==buf);
  assert(sizeof(Class)==72&&sizeof(Bitmap)==40&&sizeof(Monitor)==40);
  pixels=buf;surface=cairo_image_surface_create_for_data((unsigned char*)buf,0,Width,Height,Width*4);
  ctx=cairo_create(surface);cairo_select_font_face(ctx,"Liberation Sans",0,1);cairo_set_font_size(ctx,16);
