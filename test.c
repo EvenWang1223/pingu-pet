@@ -33,7 +33,7 @@ static void click(int x,int y){int p=x+(y<<16);proc(0,0x201,0,p);proc(0,0x202,0,
 static H mockDib(H device,const Bitmap* info,U usage,U** dest,H section,U offset){
  assert(device==123 && usage==0 && section==0 && offset==0);
  assert(info->size==40 && info->w==400 && info->h==-350 && info->bits==32 && info->planes==1);
- assert(info->rest[0]==560000);
+ assert(info->rest[0]==0 && info->rest[1]==560000);
  *dest=buf;return 42;
 }
 int main(){

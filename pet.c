@@ -213,7 +213,7 @@ static H makeSurface(H device){
  // The fifth argument is a pointer-sized HANDLE on the Windows x64 stack.
  typedef H (*DibFn)(H,const Bitmap*,U,U**,H,U);
  DibFn create=(DibFn)CreateDIBSection;
- Bitmap info={sizeof(Bitmap),Width,-Height,1,32,{Width*Height*4}};
+ Bitmap info={sizeof(Bitmap),Width,-Height,1,32,{0,Width*Height*4}};
  return create(device,&info,0,&pixels,(H)0,0);
 }
 void start(void){
