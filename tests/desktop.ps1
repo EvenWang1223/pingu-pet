@@ -5,6 +5,15 @@ Add-Type @'
 using System;
 using System.Runtime.InteropServices;
 public class Desktop {
+ [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr FindWindowEx(IntPtr p,IntPtr prev,string cls,string title);
+ [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int SendMessage(IntPtr w,int msg,int len,System.Text.StringBuilder s);
+ public static void Diagnose(){
+ var box=FindWindow("#32770","Pingu Desktop");
+ if(box==IntPtr.Zero)return;
+ IntPtr child=IntPtr.Zero;
+ while((child=FindWindowEx(box,child,"Static",null))!=IntPtr.Zero){
+ var s=new System.Text.StringBuilder(512);SendMessage(child,13,512,s);Console.WriteLine("Dialog: "+s.ToString());}
+ }
  [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
  [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr FindWindow(string cls,string title);
  [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr w, [Out] int[] r);
@@ -21,6 +30,8 @@ function Check-Pet($name){
   if($w -ne 0 -and [Desktop]::IsWindowVisible($w)){break}
   Start-Sleep -Milliseconds 200
  }
+ [Desktop]::Diagnose()
+ Write-Host "handle $w visible $([Desktop]::IsWindowVisible($w)) style $([Desktop]::GetWindowLong($w,-20))"
  if(!$w){throw "No Pingu window at $name"}
  [uint32]$owner=0
  [void][Desktop]::GetWindowThreadProcessId($w,[ref]$owner)
